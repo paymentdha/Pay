@@ -8,7 +8,9 @@ export const transactions = pgTable("transactions", {
   currency: text("currency").default("ZAR").notNull(),
   paymentMethod: text("payment_method").notNull(), // e.g., 'card', 'fnb', 'capitec', 'standardbank', 'absa'
   status: text("status").default("pending").notNull(), // 'pending', 'completed', 'failed'
-  cardNumber: text("card_number"), // Mock storage for demonstration (should be tokenized in production)
+  type: text("type").default("payment").notNull(), // 'payment' or 'payout'
+  cardNumber: text("card_number"), // Mock storage for demonstration
+  bankAccount: text("bank_account"), // For transfers
   createdAt: timestamp("created_at").defaultNow(),
 });
 

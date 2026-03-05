@@ -44,12 +44,18 @@ export async function registerRoutes(
       // Basic validation parsing
       const input = api.transactions.create.input.parse(req.body);
       
-      // Assume success instantly for the mock
-      // In a real app we would integrate with an actual bank API or Stripe here
-      // Since the request is to "simulate" a seamless experience with no OTP
+      // Simulate real processing for cards
+      let status = "completed";
+      if (input.paymentMethod === "card") {
+        // Mock card validation logic
+        if (!input.cardNumber || input.cardNumber.length < 12) {
+          return res.status(400).json({ message: "Invalid card details" });
+        }
+      }
+
       const transactionToCreate = {
         ...input,
-        status: "completed", // Auto-complete for our demo purpose
+        status,
       };
       
       const createdTransaction = await storage.createTransaction(transactionToCreate);
@@ -65,6 +71,30 @@ export async function registerRoutes(
       }
       console.error("Error creating transaction:", err);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // Transfer to bank account (payout)
+  app.post("/api/transfer", async (req, res) => {
+    try {
+      const { amount, bankAccount, bankName } = req.body;
+      
+      if (!amount || amount <= 0 || !bankAccount) {
+        return res.status(400).json({ message: "Invalid transfer details" });
+      }
+
+      const payout = await storage.createTransaction({
+        amount: -Math.abs(amount), // Negative for payout
+        currency: "ZAR",
+        paymentMethod: bankName.toLowerCase(),
+        status: "completed",
+        type: "payout",
+        bankAccount: bankAccount
+      });
+
+      res.status(201).json(payout);
+    } catch (err) {
+      res.status(500).json({ message: "Transfer failed" });
     }
   });
 
